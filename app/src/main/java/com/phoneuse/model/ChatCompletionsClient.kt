@@ -1,3 +1,4 @@
+
 package com.phoneuse.model
 
 import com.phoneuse.i18n.tr
@@ -162,9 +163,19 @@ class ChatCompletionsClient(
 
     private fun effortKey() = endpoint.baseUrl + "|" + options.model
 
+    /**
+     * Detect providers that reject reasoning_effort, including Ollama models
+     * that report they do not support thinking.
+     */
     private fun rejectsEffort(message: String?): Boolean =
-        message != null && (message.contains("reasoning_effort", ignoreCase = true) ||
-            message.contains("reasoning effort", ignoreCase = true) || message.contains("reasoningEffort", ignoreCase = true))
+        message != null && (
+            message.contains("reasoning_effort", ignoreCase = true) ||
+            message.contains("reasoning effort", ignoreCase = true) ||
+            message.contains("reasoningEffort", ignoreCase = true) ||
+            message.contains("does not support thinking", ignoreCase = true) ||
+            message.contains("doesn't support thinking", ignoreCase = true) ||
+            message.contains("unsupported thinking", ignoreCase = true)
+        )
 
     private suspend fun send(body: String, onTextDelta: (String) -> Unit): ModelTurn {
         val request = Request.Builder()
@@ -226,7 +237,7 @@ class ChatCompletionsClient(
                 return acc.turn()
             }
         } catch (e: IOException) {
-            currentCoroutineContext().ensureActive() // a cancelled call surfaces as IOException
+            currentCoroutineContext().ensureActive()
             throw ModelException(null, "Network error: ${e.message}", failure = ModelFailure.NETWORK)
         }
     }
